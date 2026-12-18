@@ -21,6 +21,8 @@ KSamplerでは画像に保存されたseed値を復元し、次回実行時に�
 
 Prompt Library SelectorからPrompt Combinerへの直接接続も、接続先の入力名に基づいて復元します。Reroute、サブグラフ、その他の外部ノードからの接続は復元対象外です。
 
+Prompt CombinerのOther 2～9（その他2～9）も、テキスト・ON/OFF・Prompt Library Selectorからの直接接続の復元対象です。追加前のPNGも引き続き読み込めます。
+
 誤ったノードへ反映しないよう、画像内または現在のワークフローに対象ノードが複数ある場合は復元を中断します。
 
 ## 開発時の確認

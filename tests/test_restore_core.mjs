@@ -31,6 +31,54 @@ const targetCombiner = { inputs: [{ name: "quality_external", link: 99 }], disco
 assert.equal(restoreLibraryCombinerConnections(targetLibrary, targetCombiner, connections), 1);
 assert.equal(targetCombiner.disconnected, 0);
 assert.deepEqual(targetLibrary.connection.slice(0, 2), [0, targetCombiner]);
+
+// Match the serialized widget order, including settings and Trigger word before Other 2–9.
+const legacyCombinerValues = [
+  ...Array.from({ length: 11 }, (_, index) => [`category ${index}`, true]).flat(),
+  "Custom", " / ", false, true, false, "trigger", false,
+];
+const otherCategories = Object.fromEntries(Array.from({ length: 8 }, (_, index) => [
+  `other_${index + 2}`, { text: `additional ${index + 2}`, enabled: index % 2 === 0 },
+]));
+const arrayCombiner = extractCombinerValues({ widgets_values: [
+  ...legacyCombinerValues,
+  ...Object.values(otherCategories).flatMap(({ text, enabled }) => [text, enabled]),
+] });
+const namedCombiner = extractCombinerValues({ properties: { prompt_combiner: { restore: {
+  schema_version: 1, categories: otherCategories, settings: {},
+} } } });
+for (const values of [arrayCombiner, namedCombiner]) {
+  const widgets = Object.entries(otherCategories).flatMap(([key]) => [
+    { name: `${key}_text`, value: "old" }, { name: `${key}_enabled`, value: true },
+  ]);
+  assert.equal(setWidgetValues({ widgets }, values), 16);
+  for (const [key, { text, enabled }] of Object.entries(otherCategories)) {
+    assert.equal(widgets.find(({ name }) => name === `${key}_text`).value, text);
+    assert.equal(widgets.find(({ name }) => name === `${key}_enabled`).value, enabled);
+  }
+}
+assert.equal(arrayCombiner.section_separator, "Custom");
+assert.equal(arrayCombiner.trigger_word_text, "trigger");
+const oldCombiner = extractCombinerValues({ widgets_values: legacyCombinerValues });
+const unchangedOther = { name: "other_2_text", value: "keep" };
+setWidgetValues({ widgets: [unchangedOther] }, oldCombiner);
+assert.equal(unchangedOther.value, "keep");
+assert.equal(oldCombiner.trigger_word_enabled, false);
+
+const otherInputs = Object.keys(otherCategories).map((key) => ({ name: `${key}_external` }));
+const otherSource = { id: 20, inputs: otherInputs };
+const otherConnections = findLibraryCombinerConnections({
+  links: otherInputs.map((_, index) => [index, 10, index, 20, index, "STRING"]),
+}, { id: 10 }, otherSource);
+const restoredOtherConnections = [];
+const otherTarget = { inputs: [...otherInputs].reverse() };
+assert.equal(restoreLibraryCombinerConnections({
+  connect(originSlot, target, targetSlot) {
+    restoredOtherConnections.push([originSlot, target.inputs[targetSlot].name]);
+  },
+}, otherTarget, otherConnections), 8);
+assert.deepEqual(restoredOtherConnections, otherInputs.map((input, index) => [index, input.name]));
+
 const loraSource = {
   widgets_values: ['[{"name":"style.safetensors","enabled":true,"strength_model":0.8,"strength_clip":0.7},{"name":"ignored.safetensors","enabled":false,"strength_model":1,"strength_clip":1},{"name":"new.safetensors","enabled":true,"strength_model":0.6,"strength_clip":0.5}]'],
   properties: { "Show Strengths": "Separate Model & Clip", Match: "style" }, mode: 2,

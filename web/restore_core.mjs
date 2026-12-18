@@ -12,6 +12,11 @@ export const COMBINER_WIDGET_NAMES = [
   "other_text", "other_enabled", "section_separator", "custom_separator",
   "normalize_commas", "trim_spaces", "add_trailing_comma",
   "trigger_word_text", "trigger_word_enabled",
+  // New fields are serialized after the existing widgets in Prompt Combiner.
+  "other_2_text", "other_2_enabled", "other_3_text", "other_3_enabled",
+  "other_4_text", "other_4_enabled", "other_5_text", "other_5_enabled",
+  "other_6_text", "other_6_enabled", "other_7_text", "other_7_enabled",
+  "other_8_text", "other_8_enabled", "other_9_text", "other_9_enabled",
 ];
 
 export function parseWorkflowMetadata(metadata) {
